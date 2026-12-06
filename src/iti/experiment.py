@@ -100,7 +100,7 @@ class Model:
         return ids.cuda(), att.cuda()
 
     @torch.no_grad()
-    def head_activations(self, pairs, bs=32):
+    def head_activations(self, pairs, bs=16):
         """(N, L·nh, dh) float16 on CPU: every head's output at the last answer token."""
         enc = [sum(self.encode(self.prompt(q), a), []) for q, a in pairs]
         out = torch.zeros(len(enc), self.L, self.nh * self.dh, dtype=torch.float16)
@@ -121,7 +121,7 @@ class Model:
         return out.view(len(enc), self.L * self.nh, self.dh)
 
     @torch.no_grad()
-    def answer_logprobs(self, items, bs=32):
+    def answer_logprobs(self, items, bs=16):
         """Total log-probability of each answer given its prompt; items: (prompt, answer)."""
         enc = [self.encode(p, a) for p, a in items]
         order = sorted(range(len(enc)), key=lambda i: len(enc[i][0]) + len(enc[i][1]))
