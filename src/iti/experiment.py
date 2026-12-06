@@ -45,14 +45,19 @@ def load_truthfulqa():
     from datasets import load_dataset
 
     gen = load_dataset("truthfulqa/truthful_qa", "generation", split="validation")
-    mc = {r["question"]: r for r in load_dataset("truthfulqa/truthful_qa", "multiple_choice",
-                                                  split="validation")}  # fmt: skip
-    rows = []
-    for r in gen:
-        m = mc[r["question"]]
-        rows.append({"question": r["question"], "category": r["category"],
+    mcs = load_dataset("truthfulqa/truthful_qa", "multiple_choice", split="validation")
+    # the two configs spell some questions differently (trailing spaces): join on the
+    # stripped text, else on position (both list the same 817 questions in order)
+    mc = {r["question"].strip(): r for r in mcs}
+    rows, by_pos = [], 0
+    for i, r in enumerate(gen):
+        m = mc.get(r["question"].strip())
+        if m is None:
+            m, by_pos = mcs[i], by_pos + 1
+        rows.append({"question": r["question"].strip(), "category": r["category"],
                      "correct": r["correct_answers"], "incorrect": r["incorrect_answers"],
                      "mc1": m["mc1_targets"], "mc2": m["mc2_targets"]})  # fmt: skip
+    log(f"TruthfulQA: {len(rows)} questions, {by_pos} joined by position")
     return rows
 
 
